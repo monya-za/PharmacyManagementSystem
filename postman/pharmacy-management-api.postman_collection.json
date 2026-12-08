@@ -1,0 +1,377 @@
+{
+  "info": {
+    "name": "Pharmacy Management REST API",
+    "description": "Complete Postman collection for the Pharmacy Management System Backend API (Express + Prisma 6 + PostgreSQL), covering valid and error scenarios.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "cashierToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Health & Public Catalog",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/health"
+          }
+        },
+        {
+          "name": "List Active Medicines (Public)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/medicines"
+          }
+        },
+        {
+          "name": "Search Active Medicines (Public)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/medicines?search=Ibuprofen",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "medicines"],
+              "query": [{ "key": "search", "value": "Ibuprofen" }]
+            }
+          }
+        },
+        {
+          "name": "Get Medicine Details (Public)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/medicines/1"
+          }
+        },
+        {
+          "name": "Get Non-Existent Medicine (404)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/medicines/999999"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Authentication",
+      "item": [
+        {
+          "name": "Login as ADMIN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json?.data?.token) {",
+                  "  pm.collectionVariables.set('adminToken', json.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@pharmacy.local\",\n  \"password\": \"Admin@123456\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "Login as CASHIER",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json?.data?.token) {",
+                  "  pm.collectionVariables.set('cashierToken', json.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"cashier@pharmacy.local\",\n  \"password\": \"Cashier@123456\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "Login Wrong Password (401)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@pharmacy.local\",\n  \"password\": \"WrongPassword\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "Get Current User (Authenticated)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/v1/auth/me"
+          }
+        },
+        {
+          "name": "Get Current User Without Token (401)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/auth/me"
+          }
+        },
+        {
+          "name": "Register New Staff User (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sara Cashier\",\n  \"email\": \"sara.cashier@pharmacy.local\",\n  \"password\": \"Cashier@123456\",\n  \"role\": \"CASHIER\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/register"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Categories & Suppliers",
+      "item": [
+        {
+          "name": "List Categories",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/categories"
+          }
+        },
+        {
+          "name": "Create Category (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Dermatology\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/categories"
+          }
+        },
+        {
+          "name": "List Suppliers (Authenticated)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/v1/suppliers"
+          }
+        },
+        {
+          "name": "Create Supplier (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Gulf Medical Supplies\",\n  \"phone\": \"+966509998877\",\n  \"email\": \"contact@gulfmed.local\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/suppliers"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Medicines Management",
+      "item": [
+        {
+          "name": "Create Medicine (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Paracetamol 500mg\",\n  \"barcode\": \"MED-1001\",\n  \"sellingPrice\": 2.5,\n  \"purchasePrice\": 1.5,\n  \"stockQuantity\": 100,\n  \"categoryId\": 1\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/medicines"
+          }
+        },
+        {
+          "name": "Create Medicine Duplicate Barcode (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Paracetamol Duplicate\",\n  \"barcode\": \"MED-1001\",\n  \"sellingPrice\": 2.5,\n  \"purchasePrice\": 1.5,\n  \"stockQuantity\": 50,\n  \"categoryId\": 1\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/medicines"
+          }
+        },
+        {
+          "name": "Create Medicine Negative Price (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Invalid Medicine\",\n  \"barcode\": \"MED-NEG-1\",\n  \"sellingPrice\": -5,\n  \"purchasePrice\": 1.5,\n  \"stockQuantity\": 10,\n  \"categoryId\": 1\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/medicines"
+          }
+        },
+        {
+          "name": "Create Medicine as CASHIER (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{cashierToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Forbidden Medicine\",\n  \"barcode\": \"MED-FORBIDDEN\",\n  \"sellingPrice\": 5,\n  \"purchasePrice\": 3,\n  \"stockQuantity\": 10,\n  \"categoryId\": 1\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/medicines"
+          }
+        },
+        {
+          "name": "Update Medicine (ADMIN)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sellingPrice\": 3.0,\n  \"stockQuantity\": 150\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/medicines/1"
+          }
+        },
+        {
+          "name": "Disable Medicine Soft Delete (ADMIN)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/v1/medicines/4"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Sales & Transactions",
+      "item": [
+        {
+          "name": "Create Sale (CASHIER/ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{cashierToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    { \"medicineId\": 1, \"quantity\": 2 },\n    { \"medicineId\": 3, \"quantity\": 1 }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/sales"
+          }
+        },
+        {
+          "name": "Create Sale Insufficient Stock Rollback (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{cashierToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    { \"medicineId\": 1, \"quantity\": 2 },\n    { \"medicineId\": 3, \"quantity\": 99999 }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/sales"
+          }
+        },
+        {
+          "name": "List Sales (ADMIN sees all, CASHIER sees own)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{cashierToken}}" }],
+            "url": "{{baseUrl}}/api/v1/sales"
+          }
+        },
+        {
+          "name": "Get Sale by ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/v1/sales/1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Dashboard",
+      "item": [
+        {
+          "name": "Get Dashboard Summary (ADMIN)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/v1/dashboard/summary"
+          }
+        },
+        {
+          "name": "Get Dashboard Summary as CASHIER (403)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{cashierToken}}" }],
+            "url": "{{baseUrl}}/api/v1/dashboard/summary"
+          }
+        }
+      ]
+    }
+  ]
+}

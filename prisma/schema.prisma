@@ -1,0 +1,100 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  CASHIER
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(CASHIER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  sales        Sale[]
+
+  @@map("users")
+}
+
+model Category {
+  id        Int        @id @default(autoincrement())
+  name      String     @unique
+  createdAt DateTime   @default(now())
+  medicines Medicine[]
+
+  @@map("categories")
+}
+
+model Supplier {
+  id        Int        @id @default(autoincrement())
+  name      String
+  phone     String?
+  email     String?    @unique
+  createdAt DateTime   @default(now())
+  medicines Medicine[]
+
+  @@map("suppliers")
+}
+
+model Medicine {
+  id            Int        @id @default(autoincrement())
+  name          String
+  barcode       String     @unique
+  description   String?
+  sellingPrice  Decimal    @db.Decimal(10, 2)
+  purchasePrice Decimal    @db.Decimal(10, 2)
+  stockQuantity Int        @default(0)
+  expiryDate    DateTime?
+  isActive      Boolean    @default(true)
+  categoryId    Int
+  category      Category   @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  supplierId    Int?
+  supplier      Supplier?  @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  saleItems     SaleItem[]
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  @@index([name])
+  @@index([categoryId])
+  @@index([supplierId])
+  @@index([isActive])
+  @@map("medicines")
+}
+
+model Sale {
+  id            Int        @id @default(autoincrement())
+  invoiceNumber String     @unique
+  userId        Int
+  user          User       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  totalAmount   Decimal    @db.Decimal(10, 2)
+  createdAt     DateTime   @default(now())
+  items         SaleItem[]
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("sales")
+}
+
+model SaleItem {
+  id         Int      @id @default(autoincrement())
+  saleId     Int
+  sale       Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  medicineId Int
+  medicine   Medicine @relation(fields: [medicineId], references: [id], onDelete: Restrict)
+  quantity   Int
+  unitPrice  Decimal  @db.Decimal(10, 2)
+  subtotal   Decimal  @db.Decimal(10, 2)
+
+  @@index([saleId])
+  @@index([medicineId])
+  @@map("sale_items")
+}
